@@ -37,10 +37,6 @@
     <Compile Include="..\Pinch\PinchPlanning.cs" Link="Pinch\PinchPlanning.cs" />
     <Compile Include="..\LogTemplate.cs" Link="LogTemplate.cs" />
     <Compile Include="..\Retainer\MarketCounts.cs" Link="Retainer\MarketCounts.cs" />
-    <Compile Include="..\License\LicenseGrant.cs" Link="License\LicenseGrant.cs" />
-    <Compile Include="..\License\GambaTable.cs" Link="License\GambaTable.cs" />
-    <Compile Include="..\License\GambaSave.cs" Link="License\GambaSave.cs" />
-    <Compile Include="..\License\GambaLooks.cs" Link="License\GambaLooks.cs" />
   </ItemGroup>
 
 </Project>
