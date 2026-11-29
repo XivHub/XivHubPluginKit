@@ -83,8 +83,11 @@ public static class PinchDecision
         // cheapest, so the dearer copy cannot sell until the cheaper one is
         // gone. Matching is idempotent, so two characters converging on one
         // price is stable in the way undercutting never was, and it clears
-        // pairs of our own listings sitting a gil apart.
-        if (result.OwnCheapest > 0 && target > result.OwnCheapest)
+        // pairs of our own listings sitting a gil apart. Only against a
+        // competitor: with nobody else selling, a buyer who wants more than
+        // one copy pays the dearer price for the second, and cutting it wins
+        // no sale from anyone.
+        if (result.Competitor > 0 && result.OwnCheapest > 0 && target > result.OwnCheapest)
         {
             target = result.OwnCheapest;
             why = $"matching our own {result.OwnCheapest:N0}";

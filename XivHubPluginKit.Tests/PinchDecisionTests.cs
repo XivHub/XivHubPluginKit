@@ -124,6 +124,17 @@ public class PinchDecisionTests
     }
 
     [Fact]
+    public void KeepsADearerCopyWhenNobodyElseIsSelling()
+    {
+        var result = new LivePrice(Competitor: 0, HistoryPrice: 50000, OffersComplete: true, OwnCheapest: 50000);
+
+        var d = PinchDecision.Decide(result, curPrice: 57000, floor: 0, skipIfNoCompetitor: false);
+
+        Assert.Null(d.Write);
+        Assert.Equal("already at target", d.Why);
+    }
+
+    [Fact]
     public void HoldsWhenUndercuttingWouldNetLessThanTheProfitFloor()
     {
         var result = new LivePrice(Competitor: 500, HistoryPrice: 0, OffersComplete: true);
