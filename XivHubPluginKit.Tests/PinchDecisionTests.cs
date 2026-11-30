@@ -113,20 +113,45 @@ public class PinchDecisionTests
     }
 
     [Fact]
-    public void NeverSitsAboveOurOwnCheapestCopy()
+    public void RaisesBackUnderACompetitorThatMovedUp()
     {
-        var result = new LivePrice(Competitor: 500, HistoryPrice: 0, OffersComplete: true, OwnCheapest: 450);
+        // The cheap stock our listing undercut has sold; the board now starts at 74,089.
+        var result = new LivePrice(Competitor: 74_089, HistoryPrice: 0, OffersComplete: true);
+
+        var d = PinchDecision.Decide(result, curPrice: 18_089, floor: 0, skipIfNoCompetitor: false);
+
+        Assert.Equal((uint?)74_088, d.Write);
+        Assert.Equal("undercutting 74,089", d.Why);
+    }
+
+    [Fact]
+    public void ALoneOutlierIsStillUndercutAndNamed()
+    {
+        var result = new LivePrice(Competitor: 18_090, HistoryPrice: 0, OffersComplete: true, OutlierNext: 74_089);
+
+        var d = PinchDecision.Decide(result, curPrice: 20_000, floor: 0, skipIfNoCompetitor: false);
+
+        Assert.Equal((uint?)18_089, d.Write);
+        Assert.Equal("undercutting 18,090; lone outlier, next 74,089", d.Why);
+    }
+
+    [Fact]
+    public void LeavesACopyAboveOurOwnCheaperOne()
+    {
+        // Another of our characters sits at 450; this copy is the next to sell
+        // after it, so it takes the highest price under the competitor.
+        var result = new LivePrice(Competitor: 500, HistoryPrice: 0, OffersComplete: true);
 
         var d = PinchDecision.Decide(result, curPrice: 600, floor: 0, skipIfNoCompetitor: false);
 
-        Assert.Equal((uint?)450, d.Write);
-        Assert.Equal("matching our own 450", d.Why);
+        Assert.Equal((uint?)499, d.Write);
+        Assert.Equal("undercutting 500", d.Why);
     }
 
     [Fact]
     public void KeepsADearerCopyWhenNobodyElseIsSelling()
     {
-        var result = new LivePrice(Competitor: 0, HistoryPrice: 50000, OffersComplete: true, OwnCheapest: 50000);
+        var result = new LivePrice(Competitor: 0, HistoryPrice: 50000, OffersComplete: true);
 
         var d = PinchDecision.Decide(result, curPrice: 57000, floor: 0, skipIfNoCompetitor: false);
 
@@ -201,4 +226,40 @@ public class PinchDecisionTests
         Assert.Equal((uint?)1, d.Write);
         Assert.Equal("undercutting 2", d.Why);
     }
+}
+
+public class CompetitorLadderTests
+{
+    private static (uint, uint) Read(params (uint Price, uint Qty)[] ladder)
+    {
+        uint cheapest = CompetitorLadder.Cheapest(ladder, out uint next);
+        return (cheapest, next);
+    }
+
+    [Fact]
+    public void NoCompetitorsIsZero() => Assert.Equal((0u, 0u), Read());
+
+    [Fact]
+    public void OneListingHasNoNextPrice() => Assert.Equal((18_090u, 0u), Read((18_090, 1)));
+
+    [Fact]
+    public void ALoneSingleUnitFarUnderTheNextPriceIsAnOutlier() =>
+        Assert.Equal((18_090u, 74_089u), Read((74_090, 1), (18_090, 1), (74_089, 1)));
+
+    [Fact]
+    public void ExactlyTwiceIsAnOutlier() => Assert.Equal((100u, 200u), Read((100, 1), (200, 1)));
+
+    [Fact]
+    public void UnderTwiceIsNot() => Assert.Equal((100u, 0u), Read((100, 1), (199, 1)));
+
+    [Fact]
+    public void AStackIsNotAnOutlier() => Assert.Equal((100u, 0u), Read((100, 2), (500, 1)));
+
+    [Fact]
+    public void TwoListingsAtTheCheapestPriceAreNotAnOutlier() =>
+        Assert.Equal((100u, 0u), Read((100, 1), (100, 1), (500, 1)));
+
+    [Fact]
+    public void TwoCheapListingsAtDifferentPricesAreNotAnOutlier() =>
+        Assert.Equal((95u, 0u), Read((100, 1), (95, 1), (500, 1)));
 }

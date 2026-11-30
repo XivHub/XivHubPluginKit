@@ -18,10 +18,15 @@ public static class PinchDecision
     /// Price one listing against what the board said.
     ///
     /// With a competitor, take the highest price still under the cheapest one.
-    /// Our own retainers and mannequins were never in that number, so two
-    /// retainers holding the same item land on the same price instead of racing
-    /// each other down a gil per pass. With nobody to undercut, either leave it
-    /// for a manual raise (config) or match the most recent sale, but only once
+    /// That target can sit above the current price, so a listing left under the
+    /// board after the cheap stock sold is raised back to it. Our own retainers
+    /// and mannequins were never in that number, so two retainers holding the
+    /// same item land on the same price instead of racing each other down a gil
+    /// per pass, and a copy priced above one of our own is left there: a buyer
+    /// takes ours in price order, so the dearer copy sells next at its own
+    /// price, which matching would only give away. With nobody to undercut,
+    /// either leave it for a manual raise (config) or match the most recent
+    /// sale, but only once
     /// <see cref="LivePrice.OffersComplete"/> says the board actually confirmed
     /// that, since offerings can still be paging in behind a history packet that
     /// landed first. A board that never answered holds at the current price
@@ -51,7 +56,9 @@ public static class PinchDecision
         if (result.Competitor > 0)
         {
             target = result.Competitor > 1 ? result.Competitor - 1 : 1;
-            why = $"undercutting {result.Competitor:N0}";
+            why = result.OutlierNext > 0
+                ? $"undercutting {result.Competitor:N0}; lone outlier, next {result.OutlierNext:N0}"
+                : $"undercutting {result.Competitor:N0}";
         }
         else if (!result.OffersComplete)
         {
@@ -75,22 +82,6 @@ public static class PinchDecision
             // buyer from anyone.
             target = Math.Max(result.HistoryPrice, curPrice);
             why = "last sale; nobody else selling";
-        }
-
-        // Never sit above our own cheapest copy. Excluding our retainers from
-        // the competitor set stops us undercutting ourselves, but it also lets
-        // a listing stay stranded above one of our own; a buyer takes the
-        // cheapest, so the dearer copy cannot sell until the cheaper one is
-        // gone. Matching is idempotent, so two characters converging on one
-        // price is stable in the way undercutting never was, and it clears
-        // pairs of our own listings sitting a gil apart. Only against a
-        // competitor: with nobody else selling, a buyer who wants more than
-        // one copy pays the dearer price for the second, and cutting it wins
-        // no sale from anyone.
-        if (result.Competitor > 0 && result.OwnCheapest > 0 && target > result.OwnCheapest)
-        {
-            target = result.OwnCheapest;
-            why = $"matching our own {result.OwnCheapest:N0}";
         }
 
         if (floor > 0 && target < floor)

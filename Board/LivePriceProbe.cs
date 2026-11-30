@@ -153,7 +153,7 @@ public sealed unsafe class LivePriceProbe
             return false;
         }
 
-        uint? competitor = _mb.TryGetCheapestCompetitor(out bool offeringsArrived, out bool boardEmpty);
+        uint? competitor = _mb.TryGetCheapestCompetitor(out bool offeringsArrived, out bool boardEmpty, out uint outlierNext);
         uint? history = _mb.TryGetHistory(out bool historyArrived);
 
         // Price from the offerings packets, never from InfoProxyItemSearch's
@@ -162,15 +162,16 @@ public sealed unsafe class LivePriceProbe
         // anchors on a higher listing and can price above the whole market. The
         // packets match the Search Results window row for row.
         //
-        // Offerings arrive price-ascending, so the first undercuttable one is the
-        // cheapest there is.
+        // Offerings arrive price-ascending, so the first page holding a competitor
+        // holds the cheapest there is. The next price up, which a lone outlier is
+        // judged against, is only seen when it sits on that same page.
         if (competitor is not null)
-            return Resolve(itemId, hq, new LivePrice(competitor.Value, history ?? 0u, true, _mb.TryGetCheapestOwn() ?? 0u), out price);
+            return Resolve(itemId, hq, new LivePrice(competitor.Value, history ?? 0u, true, outlierNext), out price);
 
         // Nobody else is selling, so history is the only guide. Its packet can
         // trail the empty answer; the settle window below bounds that wait.
         if (boardEmpty && historyArrived)
-            return Resolve(itemId, hq, new LivePrice(0u, history ?? 0u, true, _mb.TryGetCheapestOwn() ?? 0u), out price);
+            return Resolve(itemId, hq, new LivePrice(0u, history ?? 0u, true), out price);
 
         // Nothing to undercut so far. Offerings come one page at a time, so a
         // competitor behind our own cheap listings can still be on a later page.
@@ -187,7 +188,7 @@ public sealed unsafe class LivePriceProbe
         {
             _log.Debug("{Tag}: {Item} — nothing to undercut after {Pages} page(s); no further page for {Settle}ms",
                 _tag, name, packets, SettleMs);
-            return Resolve(itemId, hq, new LivePrice(0u, history ?? 0u, offeringsArrived, _mb.TryGetCheapestOwn() ?? 0u), out price);
+            return Resolve(itemId, hq, new LivePrice(0u, history ?? 0u, offeringsArrived), out price);
         }
 
         if (now < _deadlineMs)
@@ -197,7 +198,7 @@ public sealed unsafe class LivePriceProbe
         // distinguishes a settled read of the offerings from a deadline that hit
         // while only the (faster) history packet had landed.
         if (offeringsArrived || historyArrived)
-            return Resolve(itemId, hq, new LivePrice(0u, history ?? 0u, offeringsArrived, _mb.TryGetCheapestOwn() ?? 0u), out price);
+            return Resolve(itemId, hq, new LivePrice(0u, history ?? 0u, offeringsArrived), out price);
 
         // Nothing at all: rate-limited, or the request was dropped. Both look
         // identical from here, and both are worth re-firing.

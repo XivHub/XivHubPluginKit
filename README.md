@@ -326,7 +326,7 @@ windows:
 
 | File | Holds | Needs |
 | --- | --- | --- |
-| `BoardObservation.cs` | `LivePrice` (one item's cheapest competitor, last sale, own cheapest, and whether the offerings side answered) and `BoardObservation`, the full ladder and history of one lookup | nothing (BCL only) |
+| `BoardObservation.cs` | `LivePrice` (one item's cheapest competitor, last sale, the next price up when the cheapest is a lone outlier, and whether the offerings side answered), `CompetitorLadder` and `BoardObservation`, the full ladder and history of one lookup | nothing (BCL only) |
 | `MarketBoardListener.cs` | subscribes to `IMarketBoard` offerings and history and hooks the request-start packet; `BeginRequest`, `TryGetCheapestCompetitor`, `TryGetHistory`, `RequestStatus`, `Observation`, `EndRequest` | `IMarketBoard` and `IGameInteropProvider` passed in |
 | `LivePriceProbe.cs` | drives Compare Prices on an open `RetainerSell` window, retries a silent board, and caches each `(item, hq)` answer for the session | ECommons, `MarketBoardListener`, `BoardObservation` |
 

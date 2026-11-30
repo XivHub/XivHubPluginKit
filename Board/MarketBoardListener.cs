@@ -36,10 +36,10 @@ public sealed class MarketBoardListener : IDisposable
     // The player's own retainer CIDs, set per request so "is this my listing?"
     // is decided against the caller's current roster.
     private HashSet<ulong> _ownRetainerCids = new();
-    // Cheapest genuine competitor for the awaited item; null until one is seen.
+    // Every genuine competitor listing for the awaited item as (unit price,
+    // quantity), across all pages; CompetitorLadder.Cheapest reduces it.
     // Our own retainers and housing mannequins are excluded (see OnOfferings).
-    private uint? _cheapestCompetitor;
-    private uint? _cheapestOwn;
+    private readonly List<(uint Price, uint Qty)> _competitors = new();
     // An offerings packet for the awaited item has arrived (with or without an
     // undercuttable listing in it); _boardEmpty additionally means the board
     // came back with no listings at all.
@@ -63,8 +63,8 @@ public sealed class MarketBoardListener : IDisposable
     private uint? _requestStatus;
 
     // Full ladder and history for the awaited item, accumulated alongside the
-    // two reduced values above, which TryGetCheapestCompetitor and
-    // TryGetHistory read. Returned as copies by Observation.
+    // competitor list and most recent sale above, which TryGetCheapestCompetitor
+    // and TryGetHistory read. Returned as copies by Observation.
     //
     // Offerings arrive ten rows to a packet, cheapest first, and a search can
     // run many pages deep. 20 rows (two packets) is kept: that is already
@@ -144,8 +144,7 @@ public sealed class MarketBoardListener : IDisposable
             _awaitingItemId = itemId;
             _awaitingHq = hq;
             _ownRetainerCids = ownRetainerCids;
-            _cheapestCompetitor = null;
-            _cheapestOwn = null;
+            _competitors.Clear();
             _offeringsArrived = false;
             _boardEmpty = false;
             _offeringsPackets = 0;
@@ -159,28 +158,24 @@ public sealed class MarketBoardListener : IDisposable
 
     /// <summary>
     /// The cheapest unit price we may undercut for the awaited item, or null if
-    /// no such listing has been seen. Our own retainers and housing mannequins
-    /// are not competitors and never appear here.
+    /// no competitor listing has been seen; <paramref name="outlierNext"/> is the
+    /// next price up when that cheapest one is a lone outlier
+    /// (<see cref="CompetitorLadder.Cheapest"/>), 0 otherwise. Our own retainers
+    /// and housing mannequins are not competitors and never appear here.
     /// <paramref name="offeringsArrived"/> is true once any offerings packet for
     /// the item has been processed; <paramref name="boardEmpty"/> additionally
     /// means the board reported no listings at all.
     /// </summary>
-    public uint? TryGetCheapestCompetitor(out bool offeringsArrived, out bool boardEmpty)
+    public uint? TryGetCheapestCompetitor(out bool offeringsArrived, out bool boardEmpty, out uint outlierNext)
     {
         lock (_gate)
         {
             offeringsArrived = _offeringsArrived;
             boardEmpty = _boardEmpty;
-            return _cheapestCompetitor;
+            outlierNext = 0;
+            if (_competitors.Count == 0) return null;
+            return CompetitorLadder.Cheapest(_competitors, out outlierNext);
         }
-    }
-
-    /// <summary>Cheapest of OUR OWN listings of the awaited item, any character,
-    /// or null when we hold none. Never a thing to undercut; a thing not to sit
-    /// above.</summary>
-    public uint? TryGetCheapestOwn()
-    {
-        lock (_gate) return _cheapestOwn;
     }
 
     /// <summary>
@@ -263,16 +258,8 @@ public sealed class MarketBoardListener : IDisposable
             //  - HQ: when selling an HQ item, only HQ listings are comparable.
             var candidates = listings
                 .Where(l => (!wantHq || l.IsHq) && !l.OnMannequin && !own.Contains(l.RetainerId))
+                .Select(l => (l.PricePerUnit, l.ItemQuantity))
                 .ToList();
-            uint? best = candidates.Count == 0 ? null : candidates.Min(l => l.PricePerUnit);
-            // Our own cheapest of the same item, on any character. Excluded from
-            // `candidates` so it can never be undercut, but a listing priced
-            // ABOVE it is one we will never sell, since a buyer takes the
-            // cheapest and ours is in the way of our own.
-            var mine = listings
-                .Where(l => (!wantHq || l.IsHq) && !l.OnMannequin && own.Contains(l.RetainerId))
-                .ToList();
-            uint? ours = mine.Count == 0 ? null : mine.Min(l => l.PricePerUnit);
 
             lock (_gate)
             {
@@ -284,10 +271,7 @@ public sealed class MarketBoardListener : IDisposable
                 _offeringsArrived = true;
                 _boardEmpty = false;
                 _offeringsPackets++;
-                if (best is not null && (_cheapestCompetitor is null || best < _cheapestCompetitor))
-                    _cheapestCompetitor = best;
-                if (ours is not null && (_cheapestOwn is null || ours < _cheapestOwn))
-                    _cheapestOwn = ours;
+                _competitors.AddRange(candidates);
 
                 // Raw ladder for Observation: every row this packet
                 // carried, not just the undercuttable candidates above.

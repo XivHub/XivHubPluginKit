@@ -21,8 +21,13 @@ namespace XivHubPluginKit.Board;
 /// purpose, so a <see cref="LivePrice"/> built without deciding this explicitly
 /// reads as unanswered rather than as a false "nobody selling".
 /// </para>
+/// <para>
+/// <paramref name="OutlierNext"/> is set when <paramref name="Competitor"/> is a
+/// lone outlier (<see cref="CompetitorLadder.Cheapest"/>): the next
+/// competitor price up, 0 otherwise. It is reported, not acted on.
+/// </para>
 /// </summary>
-public readonly record struct LivePrice(uint Competitor, uint HistoryPrice, bool OffersComplete = false, uint OwnCheapest = 0);
+public readonly record struct LivePrice(uint Competitor, uint HistoryPrice, bool OffersComplete = false, uint OutlierNext = 0);
 
 /// <summary>One ask-ladder row as the board sent it. <paramref name="Own"/> is
 /// whether the listing belongs to one of the caller's own retainers.</summary>
@@ -51,3 +56,52 @@ public sealed record ObservedSale(uint UnitPrice, uint Qty, bool Hq, long Ts);
 /// </summary>
 public sealed record BoardObservation(
     bool OffersComplete, IReadOnlyList<ObservedListing> Listings, IReadOnlyList<ObservedSale> History);
+
+/// <summary>Reductions of the competitor listings one board reply carried.</summary>
+public static class CompetitorLadder
+{
+    /// <summary>
+    /// The cheapest listing is a lone outlier when the next competitor price is
+    /// at least this many times it.
+    /// </summary>
+    public const uint LoneOutlierRatio = 2;
+
+    /// <summary>
+    /// Given every undercuttable competitor listing as (unit price, quantity):
+    /// the cheapest price, 0 with none, and in <paramref name="outlierNext"/> the
+    /// next price up when the cheapest is one listing of one unit, alone at its
+    /// price, with the next at least <see cref="LoneOutlierRatio"/> times it
+    /// (0 otherwise). A buyer takes the cheapest, so such a unit costs one sale
+    /// to wait out, while undercutting it prices every copy we list at a
+    /// fraction of the rest of the board. Whether waiting it out pays depends on
+    /// how fast the item sells and whether someone else lists cheap meanwhile,
+    /// so callers only report it.
+    /// </summary>
+    public static uint Cheapest(IEnumerable<(uint Price, uint Qty)> competitors, out uint outlierNext)
+    {
+        outlierNext = 0;
+        uint c1 = uint.MaxValue, c2 = uint.MaxValue;
+        int atC1 = 0;
+        uint qtyC1 = 0;
+        foreach (var (price, qty) in competitors)
+        {
+            if (price < c1)
+            {
+                if (c1 != uint.MaxValue) c2 = c1;
+                c1 = price; atC1 = 1; qtyC1 = qty;
+            }
+            else if (price == c1)
+            {
+                atC1++;
+            }
+            else if (price < c2)
+            {
+                c2 = price;
+            }
+        }
+        if (c1 == uint.MaxValue) return 0;
+        if (atC1 == 1 && qtyC1 == 1 && c2 != uint.MaxValue && (ulong)c2 >= (ulong)c1 * LoneOutlierRatio)
+            outlierNext = c2;
+        return c1;
+    }
+}
