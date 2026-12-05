@@ -13,6 +13,7 @@ using ECommons.GameHelpers;
 using ECommons.Throttlers;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using XivHubPluginKit.Inventory;
@@ -94,6 +95,8 @@ public sealed class ShopBuyer
 
     /// <summary>How far the player may stand from a vendor and still be served.</summary>
     private const float InteractRangeYalms = 6f;
+    /// <summary>NPCs further than this are never put to the game's range test.</summary>
+    private const float CandidateRangeYalms = 15f;
     private const long OpenShopTimeoutMs = 15000;
     private const long MenuTimeoutMs = 8000;
     private const long PurchaseTimeoutMs = 8000;
@@ -177,7 +180,7 @@ public sealed class ShopBuyer
         ulong objectId = await Svc.Framework.RunOnFrameworkThread(() => FindVendor(visit.NpcIds));
         if (objectId == 0)
         {
-            return FailAll(purchases, $"{visit.Npc} is not within {InteractRangeYalms:0} yalms");
+            return FailAll(purchases, $"{visit.Npc} is out of interact range");
         }
 
         foreach (var group in purchases.GroupBy(b => b.Menu, StringComparer.Ordinal))
@@ -293,19 +296,32 @@ public sealed class ShopBuyer
     /// The nearest targetable NPC among <paramref name="npcIds"/> within interact
     /// range, or 0 when none is. Framework thread.
     /// </summary>
-    public static ulong FindVendor(IReadOnlyList<uint> npcIds)
+    public static unsafe ulong FindVendor(IReadOnlyList<uint> npcIds)
     {
         var me = Player.Object;
         if (me is null || npcIds.Count == 0)
             return 0;
-        var match = Svc.Objects
+        var candidates = Svc.Objects
             .Where(o => npcIds.Contains(o.BaseId) && o.IsTargetable)
             .Select(o => (Obj: o, Distance: Vector3.Distance(o.Position, me.Position)))
-            .Where(x => x.Distance <= InteractRangeYalms)
+            .Where(x => x.Distance <= CandidateRangeYalms)
             .OrderBy(x => x.Distance)
-            .Select(x => x.Obj)
-            .FirstOrDefault();
-        return match?.GameObjectId ?? 0;
+            .ToList();
+        // The game's own test, the one a right-click passes: it measures to the
+        // NPC's hitbox and allows for the counter a plaza vendor stands behind,
+        // so a flat centre-to-centre distance refuses vendors the game serves.
+        var events = EventFramework.Instance();
+        var self = (FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)me.Address;
+        foreach (var (obj, distance) in candidates)
+        {
+            bool inRange = events != null
+                ? events->CheckInteractRange(
+                    self, (FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)obj.Address, 1, false)
+                : distance <= InteractRangeYalms;
+            if (inRange)
+                return obj.GameObjectId;
+        }
+        return 0;
     }
 
     /// <summary>
