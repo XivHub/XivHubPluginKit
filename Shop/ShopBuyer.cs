@@ -180,6 +180,9 @@ public sealed class ShopBuyer
         ulong objectId = await Svc.Framework.RunOnFrameworkThread(() => FindVendor(visit.NpcIds));
         if (objectId == 0)
         {
+            string around = await Svc.Framework.RunOnFrameworkThread(DescribeNpcsAround);
+            _log.Warning("Shop: no {Npc} ({Ids}) in interact range; event NPCs within {Range} yalms: {Around}",
+                         visit.Npc, string.Join(",", visit.NpcIds), NearbyLogYalms, around);
             return FailAll(purchases, $"{visit.Npc} is out of interact range");
         }
 
@@ -296,6 +299,36 @@ public sealed class ShopBuyer
     /// The nearest targetable NPC among <paramref name="npcIds"/> within interact
     /// range, or 0 when none is. Framework thread.
     /// </summary>
+    private const float NearbyLogYalms = 40f;
+
+    /// <summary>
+    /// Every event NPC within <see cref="NearbyLogYalms"/>: name, base id,
+    /// distance, targetable, and the game's interact-range verdict. Logged when
+    /// a vendor isn't found, so a wrong id or a vendor out of sight shows up.
+    /// </summary>
+    private static unsafe string DescribeNpcsAround()
+    {
+        var me = Player.Object;
+        if (me is null)
+            return "(no player)";
+        var events = EventFramework.Instance();
+        var self = (FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)me.Address;
+        var rows = Svc.Objects
+            .Where(o => o.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc)
+            .Select(o => (Obj: o, Distance: Vector3.Distance(o.Position, me.Position)))
+            .Where(x => x.Distance <= NearbyLogYalms)
+            .OrderBy(x => x.Distance)
+            .Select(x =>
+            {
+                bool reach = events != null && events->CheckInteractRange(
+                    self, (FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)x.Obj.Address, 1, false);
+                return $"{x.Obj.Name} #{x.Obj.BaseId} {x.Distance:0.0}y"
+                     + (x.Obj.IsTargetable ? "" : " untargetable") + (reach ? " reachable" : "");
+            })
+            .ToList();
+        return rows.Count == 0 ? "(none)" : string.Join("; ", rows);
+    }
+
     public static unsafe ulong FindVendor(IReadOnlyList<uint> npcIds)
     {
         var me = Player.Object;
