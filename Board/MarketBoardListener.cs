@@ -27,7 +27,12 @@ public sealed class MarketBoardListener : IDisposable
 {
     private readonly IMarketBoard _mb;
     private readonly IPluginLog _log;
-    private readonly Hook<PacketDispatcher.Delegates.HandleMarketBoardItemRequestStartPacket> _requestStartHook;
+    private readonly Hook<PacketDispatcher.Delegates.HandleMarketBoardItemRequestStartPacket>? _requestStartHook;
+
+    /// <summary>Why the request-start hook could not be installed; empty when it was.
+    /// Without it an empty board or a rate-limited reply is only known once the
+    /// offerings wait times out, and <see cref="RequestStatus"/> stays null.</summary>
+    public string HookError { get; } = string.Empty;
 
     private readonly object _gate = new();
     // The item we're currently waiting on a result for (0 = not waiting).
@@ -83,8 +88,22 @@ public sealed class MarketBoardListener : IDisposable
         _log = log;
         _mb.OfferingsReceived += OnOfferings;
         _mb.HistoryReceived += OnHistory;
-        _requestStartHook = interop.HookFromAddress<PacketDispatcher.Delegates.HandleMarketBoardItemRequestStartPacket>(
-            PacketDispatcher.Addresses.HandleMarketBoardItemRequestStartPacket.Value, OnRequestStart);
+        try
+        {
+            _requestStartHook = interop.HookFromAddress<PacketDispatcher.Delegates.HandleMarketBoardItemRequestStartPacket>(
+                PacketDispatcher.Addresses.HandleMarketBoardItemRequestStartPacket.Value, OnRequestStart);
+        }
+        catch (Exception ex)
+        {
+            // Dalamud follows a jump already at the function's start (another
+            // hook's, or one a previous load of this plugin left behind) and
+            // places its stub near that jump's target; when memory there is
+            // exhausted the hook throws. The packet is a refinement, so the
+            // listener carries on without it rather than failing plugin load.
+            _log.Error(ex, "MarketBoardListener: request-start hook unavailable; empty boards wait out the timeout");
+            HookError = ex.Message;
+            return;
+        }
         _requestStartHook.Enable();
     }
 
@@ -129,7 +148,7 @@ public sealed class MarketBoardListener : IDisposable
             _log.Warning(ex, "MarketBoardListener: error handling request start");
         }
 
-        _requestStartHook.Original(targetId, packet);
+        _requestStartHook!.Original(targetId, packet);
     }
 
     /// <summary>
@@ -397,6 +416,6 @@ public sealed class MarketBoardListener : IDisposable
     {
         try { _mb.OfferingsReceived -= OnOfferings; } catch { /* best effort */ }
         try { _mb.HistoryReceived -= OnHistory; } catch { /* best effort */ }
-        _requestStartHook.Dispose();
+        _requestStartHook?.Dispose();
     }
 }
