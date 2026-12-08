@@ -38,7 +38,7 @@ public sealed class HubThemeConfig
 /// Loads and saves <see cref="HubThemeConfig"/>.
 ///
 /// The file lives beside the plugin config directories rather than inside one:
-/// the theme belongs to the XIV Hub family, not to whichever plugin happened to
+/// the theme belongs to the XivHub family, not to whichever plugin happened to
 /// write it, so setting a colour in one plugin is meant to reach the others. The
 /// path is resolved from any plugin's own config directory the same way sibling
 /// plugin data is found elsewhere in the kit.

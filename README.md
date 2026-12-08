@@ -1,6 +1,6 @@
 # XivHubPluginKit
 
-Shared C# source for the XIV Hub Dalamud plugins. There is no NuGet package and no DLL to bundle: a
+Shared C# source for the XivHub Dalamud plugins. There is no NuGet package and no DLL to bundle: a
 plugin links the kit files it needs into its own project, and they compile as part of that plugin.
 Each plugin therefore carries its own copy of every static, and a kit change reaches a plugin the
 next time that plugin is built.
@@ -48,7 +48,7 @@ from inside a `catch` block.
 | Retainer | the summoning-bell UI walk, the native retainer item command that moves a stack out of a retainer's inventory or has the retainer sell a bag stack, a live memory read of an open retainer's listings, and AutoRetainer suppression (FFMarketConnector, AutoPincher; RetainerReach links `RetainerWalk` and `RetainerRetrieve`) | `Retainer/*.cs` | ECommons; `AutoRetainerSuppress` and `RetainerRetrieve` also need `KitServices`, and `RetainerRetrieve` needs `Inventory/InventoryScan`, `Inventory/SlotView`, `Inventory/ItemSheet` and `Inventory/MainBags` |
 | Board | searching the market board for one item and reading its listings; live Compare Prices lookups from a retainer's sell window | `Board/*.cs` | ECommons, `KitServices`, `DevTelemetry`, `Inventory/` bag files; `MarketBoardListener` needs `IMarketBoard` and `IGameInteropProvider` |
 | Pinch | repricing retainer listings from live Compare Prices lookups | `Pinch/*.cs` | ECommons, `KitServices`, `Inventory/ItemSheet`, `Inventory/VendorPrice`, `Shop/TalkSkipper`, `Retainer/`, `Board/` listener and probe; `PinchModels`, `PinchDecision`, `PinchPlanning` are BCL only |
-| UI | the shared XIV Hub ImGui theme, its settings editor, and table, tab and text helpers | `UI/*.cs` | nothing; see `UI/THEME.md` |
+| UI | the shared XivHub ImGui theme, its settings editor, and table, tab and text helpers | `UI/*.cs` | nothing; see `UI/THEME.md` |
 
 ## PluginPresence
 
@@ -185,7 +185,7 @@ from the framework update, and `Abort()` to stop.
 
 ## Crafting
 
-`ArtisanBridge` creates Artisan crafting lists through the IPC of the XIV Hub Artisan fork. Upstream
+`ArtisanBridge` creates Artisan crafting lists through the IPC of the XivHub Artisan fork. Upstream
 Artisan has none of these endpoints, and the bridge treats that as "unavailable", so a caller can
 fall back to copying Artisan JSON to the clipboard. The fork advertises what it supports through
 `Artisan.ApiVersion`:
@@ -441,7 +441,7 @@ Rules:
 
 ## UI
 
-Every XIV Hub plugin draws in one theme with a palette taken from xivhub.net. `UI/THEME.md` has the
+Every XivHub plugin draws in one theme with a palette taken from xivhub.net. `UI/THEME.md` has the
 wiring, the colour rules and how to extend the theme. In short: link `HubColors`, `HubStyle`,
 `HubThemeConfig` and `HubThemeEditor`, then
 

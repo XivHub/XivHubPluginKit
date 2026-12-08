@@ -6,7 +6,7 @@ using System.Numerics;
 namespace XivHubPluginKit.UI;
 
 /// <summary>
-/// The XIV Hub named palette: every colour the theme uses, once, by name.
+/// The XivHub named palette: every colour the theme uses, once, by name.
 ///
 /// Values are lifted from xivhub.net so a plugin window and the site read as one
 /// product. Nothing else in the kit or in a plugin should carry a hex literal —

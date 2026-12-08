@@ -7,7 +7,7 @@ using Dalamud.Interface.Utility;
 namespace XivHubPluginKit.UI;
 
 /// <summary>
-/// The XIV Hub ImGui theme.
+/// The XivHub ImGui theme.
 ///
 /// One declarative table per kind of style value is the whole design: it is what
 /// <see cref="Push"/> walks to dress a frame, and what a settings editor walks to

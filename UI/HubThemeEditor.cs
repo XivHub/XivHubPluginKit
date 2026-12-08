@@ -18,14 +18,14 @@ public static class HubThemeEditor
         bool changed = false;
 
         bool enabled = config.Current.Enabled;
-        if (ImGui.Checkbox("Use the XIV Hub theme", ref enabled))
+        if (ImGui.Checkbox("Use the XivHub theme", ref enabled))
         {
             config.Current.Enabled = enabled;
             config.Save();
             changed = true;
         }
         Help("Off leaves every window in your own Dalamud style.\n"
-             + "The setting is shared, so it applies to every XIV Hub plugin at once.");
+             + "The setting is shared, so it applies to every XivHub plugin at once.");
 
         if (!enabled)
             return changed;

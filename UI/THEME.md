@@ -1,6 +1,6 @@
-# The XIV Hub theme
+# The XivHub theme
 
-Every XIV Hub plugin draws in one theme, so a stack of ten windows reads as one
+Every XivHub plugin draws in one theme, so a stack of ten windows reads as one
 product rather than ten hobby projects. The palette is lifted from xivhub.net;
 the crystal in the logo is where the gold comes from.
 
