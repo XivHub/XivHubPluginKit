@@ -48,7 +48,7 @@ from inside a `catch` block.
 | Retainer | the summoning-bell UI walk, the native retainer item command that moves a stack out of a retainer's inventory or has the retainer sell a bag stack, a live memory read of an open retainer's listings, and AutoRetainer suppression (FFMarketConnector, AutoPincher; RetainerReach links `RetainerWalk` and `RetainerRetrieve`) | `Retainer/*.cs` | ECommons; `AutoRetainerSuppress` and `RetainerRetrieve` also need `KitServices`, and `RetainerRetrieve` needs `Inventory/InventoryScan`, `Inventory/SlotView`, `Inventory/ItemSheet` and `Inventory/MainBags` |
 | Board | searching the market board for one item and reading its listings; live Compare Prices lookups from a retainer's sell window | `Board/*.cs` | ECommons, `KitServices`, `DevTelemetry`, `Inventory/` bag files; `MarketBoardListener` needs `IMarketBoard` and `IGameInteropProvider` |
 | Pinch | repricing retainer listings from live Compare Prices lookups | `Pinch/*.cs` | ECommons, `KitServices`, `Inventory/ItemSheet`, `Inventory/VendorPrice`, `Shop/TalkSkipper`, `Retainer/`, `Board/` listener and probe; `PinchModels`, `PinchDecision`, `PinchPlanning` are BCL only |
-| UI | the shared XivHub ImGui theme, its settings editor, and table, tab and text helpers | `UI/*.cs` | nothing; see `UI/THEME.md` |
+| UI | the XivHub component library: theme, buttons, controls, tables, layout, sidebar shell | `UI/**/*.cs`, one wildcard line | nothing but Dalamud; see `UI/STYLE-GUIDE.md` |
 
 ## PluginPresence
 
@@ -441,26 +441,24 @@ Rules:
 
 ## UI
 
-Every XivHub plugin draws in one theme with a palette taken from xivhub.net. `UI/THEME.md` has the
-wiring, the colour rules and how to extend the theme. In short: link `HubColors`, `HubStyle`,
-`HubThemeConfig` and `HubThemeEditor`, then
+`UI/` is the component library every XivHub plugin draws with: a theme for ImGui's own widgets,
+plus buttons, switches, chips, badges, cards, tabs, a sidebar shell and a data table, all under
+`Hub`. Link it with one line and initialise it once:
 
-```csharp
-_theme = new HubThemeConfigService(PluginInterface.GetPluginConfigDirectory(), (msg, ex) => Log.Warning(ex, msg));
-HubStyle.Init(_theme);
-
-// around the whole WindowSystem.Draw()
-HubStyle.Push();
-try { _windowSystem.Draw(); } finally { HubStyle.Pop(); }
-
-// in the config window
-HubThemeEditor.Draw(_theme);
+```xml
+<Compile Include="..\..\XivHubPluginKit\UI\**\*.cs" LinkBase="Kit\UI" />
 ```
 
-The theme is stored once for all plugins, in `XivHub/ui-theme.json` beside the plugin config
-directories. `HubText`, `HubTable` and `HubTabs` replace raw ImGui calls that get wrapping, column
-sizing or tab overflow wrong; `HubWindow.FitHeight` caps a window at its content height.
-`tools/theme-lint.sh <plugin dir>` finds the raw calls these replace and exits 1 if there are any.
+```csharp
+Hub.Init(PluginInterface.UiBuilder, PluginInterface.GetPluginConfigDirectory(), (msg, ex) => Log.Warning(ex, msg));
+// around the whole WindowSystem.Draw()
+Hub.Theme.Push();
+try { _windowSystem.Draw(); } finally { Hub.Theme.Pop(); }
+```
+
+`UI/STYLE-GUIDE.md` has the rules, every component, and how to add one. `tools/UiGallery` is a dev
+plugin that shows every component in game (`/hubui`), and `tools/ui-lint.sh <plugin dir>` finds raw
+ImGui calls the library replaces.
 
 ## Tests
 

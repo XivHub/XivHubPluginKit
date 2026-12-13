@@ -1,0 +1,11 @@
+{
+  "Author": "Zhyra",
+  "Name": "XivHub UI Gallery",
+  "Punchline": "Every XivHub UI component in one window.",
+  "Description": "A developer tool: shows each component of the XivHub UI library in its states, and the shared UI settings. Open it with /hubui.",
+  "InternalName": "XivHubUiGallery",
+  "ApplicableVersion": "any",
+  "Tags": [
+    "developer"
+  ]
+}

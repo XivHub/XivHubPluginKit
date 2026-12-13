@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+	<PropertyGroup>
+		<Authors>Zhyra</Authors>
+		<Version>0.1.8</Version>
+		<Description>Shows every XivHub UI component in game, for reviewing the library.</Description>
+		<PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+		<IsPackable>false</IsPackable>
+		<LangVersion>latest</LangVersion>
+		<AssemblyName>XivHubUiGallery</AssemblyName>
+		<RootNamespace>UiGallery</RootNamespace>
+	</PropertyGroup>
+
+	<!-- The whole UI library, as every plugin links it. -->
+	<ItemGroup>
+		<Compile Include="..\..\..\UI\**\*.cs" LinkBase="Kit\UI" />
+	</ItemGroup>
+</Project>
