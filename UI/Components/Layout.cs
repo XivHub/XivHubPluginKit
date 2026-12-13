@@ -149,11 +149,16 @@ public static partial class Hub
     /// A card whose header folds its content away:
     /// <c>using (var fold = Hub.Collapsible("adv", "Advanced")) if (fold.Open) { … }</c>.
     /// </summary>
-    /// <param name="meta">Muted text at the right of the header, such as "4 rules".</param>
-    public static Fold Collapsible(string id, string title, string? meta = null, bool startOpen = false)
+    /// <param name="meta">Text at the right of the header, such as "4 rules"; muted unless <paramref name="metaTone"/> says otherwise.</param>
+    /// <param name="startOpen">Open the first time this fold is drawn; the player owns it from then on.</param>
+    /// <param name="forceOpen">Open it this frame whatever the player last chose, for a fold the page jumps to
+    /// (a link to it, a step that just became current). Pass true on one frame, not every frame, or the player
+    /// can never close it.</param>
+    public static Fold Collapsible(string id, string title, string? meta = null, bool startOpen = false,
+                                   bool forceOpen = false, Tone metaTone = Tone.Muted)
     {
         uint key = ImGui.GetID("##hubfold" + id);
-        if (_knownFolds.Add(key) && startOpen)
+        if ((_knownFolds.Add(key) && startOpen) || forceOpen)
             _openFolds.Add(key);
 
         float height = RowHeight(38f);
@@ -176,7 +181,7 @@ public static partial class Hub
         if (meta != null)
         {
             var metaSize = ImGui.CalcTextSize(meta);
-            draw.AddText(new Vector2(hit.Max.X - pad - metaSize.X, hit.Min.Y + (height - metaSize.Y) / 2f), U32(Palette.Muted), meta);
+            draw.AddText(new Vector2(hit.Max.X - pad - metaSize.X, hit.Min.Y + (height - metaSize.Y) / 2f), U32(Palette.Of(metaTone)), meta);
         }
         if (hit.Focused)
             Draw.FocusRing(hit.Min, hit.Max, Radius.Lg);

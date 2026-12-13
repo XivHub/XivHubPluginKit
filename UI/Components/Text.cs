@@ -212,4 +212,28 @@ public static partial class Hub
         using var wrap = ImRaii.TextWrapPos(ImGui.GetFontSize() * 32f);
         ImGui.TextUnformatted(text);
     }
+
+    /// <summary>
+    /// A tooltip with several lines the caller draws, each in its own tone, wrapping at the width
+    /// <see cref="Tip(string)"/> wraps at. Draw its lines with <see cref="Inline"/>, which keeps that wrap width;
+    /// <see cref="Text"/> wraps at the window edge, and a tooltip sizes itself to its text, so its lines would
+    /// never wrap. Open it only when the tooltip is due:
+    /// <c>if (t.TipDue()) using (Hub.TipBody()) { Hub.Inline(stage); Hub.Inline(warning, Hub.Tone.Warn); }</c>.
+    /// </summary>
+    public static IDisposable TipBody() => new TipBodyScope();
+
+    private sealed class TipBodyScope : IDisposable
+    {
+        public TipBodyScope()
+        {
+            ImGui.BeginTooltip();
+            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 32f);
+        }
+
+        public void Dispose()
+        {
+            ImGui.PopTextWrapPos();
+            ImGui.EndTooltip();
+        }
+    }
 }

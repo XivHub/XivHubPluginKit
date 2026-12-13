@@ -185,6 +185,7 @@ Plain `ImGui.InputText`, `InputTextWithHint`, `InputInt` and `InputFloat` are fi
 | `Hub.Badge(text, tone)` | the status of a row or a run |
 | `Hub.Pill(text, tone, solid)` | a version, a count, a "new" marker |
 | `Hub.Tip(text)` | a tooltip on the previous item, after the pointer rests `Hub.TipDelay` (1 s); build a costly text only inside `if (Hub.TipDue())` |
+| `Hub.TipBody()` | a tooltip of several lines in different tones, drawn by the caller with `Hub.Inline`: `if (Hub.TipDue()) using (Hub.TipBody()) { … }` (`t.TipDue()` in a table) |
 | `Hub.HelpMarker(text)` | a "?" after a label that explains it |
 | `Hub.Facts(id)`, `f.Row(label, value, tone)`, `f.Custom(label)` | label and value pairs whose values line up; `Custom` lets the value be a badge, link or spinner |
 
@@ -197,7 +198,7 @@ Plain `ImGui.InputText`, `InputTextWithHint`, `InputInt` and `InputFloat` are fi
 | `Hub.PageHeader(title, intro)` | the top of a page |
 | `Hub.Section(title, action)` | a heading inside a page or card, with an optional action at the right |
 | `Hub.Card(id)` | grouping related content; sizes to what it holds |
-| `Hub.Collapsible(id, title, meta)` | content most users leave alone ("Advanced") |
+| `Hub.Collapsible(id, title, meta)` | content most users leave alone ("Advanced"); `metaTone` colours the meta as a state ("Now", "3 due"), `forceOpen: true` on one frame opens a fold the page jumps to |
 | `Hub.SettingsGroup(id, title)`, then `s.Switch`, `s.Slider`, `s.Number`, `s.Input`, `s.Choice`, `s.Action` | a titled card of settings, one row each: name, a one-sentence description, the rest in `help` behind a "?", the control at the right. Each returns true when the value changes (`s.Input` when the field is left): `if (s.Switch("Dry run", "Buy nothing.", ref cfg.DryRun)) cfg.Save();`. `s.Row` is for a control the library lacks. Put groups side by side in `Track.Settings()` columns |
 | `Hub.ListItem(id, title, subtitle, selected, icon, badge, tone)` | a row of a master list |
 | `Hub.Stat(id, caption, value, note, tone)` | one figure, in a `Hub.Grid` |
@@ -295,7 +296,7 @@ using (Hub.Card("plan", padding: Hub.Space.Sm))
 | Call | Use for |
 |---|---|
 | `Hub.Notice(tone, text, action)` | a message about the whole page; true when its optional action is clicked |
-| `Hub.Progress(fraction, label, figure)` | work with a known length |
+| `Hub.Progress(fraction, label, figure, tone)` | work with a known length; with a `tone`, a gauge with a state (a container nearly full is `Warn`) |
 | `Hub.Spinner(text)` | work with no known length; say what it waits for |
 
 ### Window

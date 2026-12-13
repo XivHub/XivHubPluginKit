@@ -53,8 +53,12 @@ public static partial class Hub
         return clicked;
     }
 
-    /// <summary>A progress bar, with an optional label at the left and a figure at the right above it.</summary>
-    public static void Progress(float fraction, string? label = null, string? figure = null)
+    /// <summary>
+    /// A progress bar, with an optional label at the left and a figure at the right above it. The fill is gold;
+    /// a <paramref name="tone"/> other than Default colours it instead, for a bar that is a gauge with a state
+    /// (a container nearly full is Warn) rather than work under way.
+    /// </summary>
+    public static void Progress(float fraction, string? label = null, string? figure = null, Tone tone = Tone.Default)
     {
         float width = ImGui.GetContentRegionAvail().X;
         if (label != null || figure != null)
@@ -73,7 +77,7 @@ public static partial class Hub
         draw.AddRectFilled(pos, pos + new Vector2(width, height), U32(Palette.Line), height / 2f);
         float filled = width * Math.Clamp(fraction, 0f, 1f);
         if (filled >= height)
-            draw.AddRectFilled(pos, pos + new Vector2(filled, height), U32(Palette.Gold), height / 2f);
+            draw.AddRectFilled(pos, pos + new Vector2(filled, height), U32(tone == Tone.Default ? Palette.Gold : Palette.Of(tone)), height / 2f);
         ImGui.Dummy(new Vector2(width, height));
     }
 

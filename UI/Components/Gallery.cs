@@ -364,6 +364,19 @@ public static partial class Hub
                 if (fold.Open)
                     Text("Folded away until asked for.", Tone.Muted);
             }
+            using (var fold = Collapsible("step", "Step 2: cross the pair", "Now", metaTone: Tone.Gold))
+            {
+                if (fold.Open)
+                    Text("A meta in a tone marks the fold's state.", Tone.Muted);
+            }
+            Text("Hover for a tooltip in several tones.", Tone.Muted);
+            if (TipDue())
+                using (TipBody())
+                {
+                    Inline("Bed 3: growing, stage 2");
+                    Inline("Wilts in 4 hours.", Tone.Warn);
+                    Inline("Seen 2 hours ago.", Tone.Muted);
+                }
             Divider();
         }
 
@@ -377,6 +390,7 @@ public static partial class Hub
 
             Section("Progress");
             Progress(0.43f, "Repricing Tavvi", "6 of 14");
+            Progress(0.93f, "Saddlebag", "65 of 70", Tone.Warn);
             ImGui.Dummy(new Vector2(0f, Space.Sm));
             Spinner("Waiting for the market board.");
         }
