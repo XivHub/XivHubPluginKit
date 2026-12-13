@@ -569,6 +569,7 @@ public sealed unsafe class BoardBuyer : IDisposable
 
         PendingAsk = null;
         answer = null;
+        log.Information("Board buy: {Name}: answered {Answer}", name, buy ? "buy" : "skip");
         if (!buy)
         {
             skipped.Add($"{name}: skipped by you.");
@@ -1064,6 +1065,10 @@ public sealed unsafe class BoardBuyer : IDisposable
             fields["planGil"] = c.PlanGil;
             fields["diffPercent"] = c.DiffPercent;
         }
+        log.Information(c?.Live is { } cover
+            ? "Board buy: {Name}: {Verdict} ({Reason}), remaining {Remaining}, board {Board:N0} gil for {Units} unit(s), plan {Plan:N0} gil, spent {Spent:N0} of {Budget:N0}"
+            : "Board buy: {Name}: {Verdict} ({Reason}), remaining {Remaining}",
+            line.Name, verdict, d.Reason, remaining, c?.Live?.Gil ?? 0, c?.Live?.Units ?? 0, c?.PlanGil ?? 0, Spent, worldBudget);
         host.Telemetry?.Log($"boardbuy: {line.Name}: {verdict} ({d.Reason}), remaining {remaining}");
         host.Telemetry?.Record("boardbuy-decide", fields);
     }
