@@ -374,6 +374,12 @@ against all of them.
   each control under its text under its control width + 260 px; in a column narrower than that every
   row stacks. Size columns for what goes in them (`Track.Settings(controlWidth)`), not with a round
   number.
+- **A clip rect pushed with `intersect: false` replaces the clip it sits in.** Inside a scrolling
+  table that drops the table's own clip, so a row scrolled out of view still draws, over the window
+  and the game behind it. Content that spans a table row goes through `Table.PushRowSpanClip` (used
+  by `Group` and `Detail`), which widens the cell's clip to the row but keeps the table body's top
+  and bottom. Every other clip intersects (`true`); `ui-lint.sh` flags a `false` anywhere, the
+  library included.
 - **`ui-lint.sh` sees calls, not layout.** It cannot tell a clipped header, a wobbling row or a
   stacked settings card from a good one. Turn on the theme editor's **Layout check** and those
   three are outlined in red in game, with the reason on hover. A new check for a new trap goes in

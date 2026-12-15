@@ -31,6 +31,12 @@ new Vector4\(\s*[0-9.]+f?\s*,	a colour literal; name it in Hub.Palette
 EOF
 )
 
+# Apply everywhere, the library included.
+clip_rules=$(cat <<'EOF'
+PushClipRect\([^;]*,\s*false\s*\)	a clip pushed without intersecting replaces the window's and table's clip, so anything scrolled out draws over the window; pass true, or span a table row with Hub.Table's Group or Detail
+EOF
+)
+
 glyph_rules=$(cat <<'EOF'
 "[^"]*\x{2026}[^"]*"	U+2026 renders as three spaced dots in the game font; end with a full stop
 "[^"]*\x{2212}[^"]*"	U+2212 renders as "=" in the game font; use ASCII "-"
@@ -61,6 +67,7 @@ while IFS= read -r -d '' f; do
   if [[ "$rel" != UI/* && "$rel" != */UI/* ]]; then
     check "$f" "$call_rules"
   fi
+  check "$f" "$clip_rules"
   check "$f" "$glyph_rules"
 done < <(find "$dir" \( -path '*/bin/*' -o -path '*/obj/*' \) -prune -o -type f -name '*.cs' -print0)
 

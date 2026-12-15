@@ -279,14 +279,14 @@ public static partial class Hub
             float lineH = ImGui.GetTextLineHeight();
             float y = pos.Y + (height - lineH) / 2f - ImGui.GetStyle().CellPadding.Y;
             var draw = ImGui.GetWindowDrawList();
-            draw.PushClipRect(pos - new Vector2(0f, height), new Vector2(pos.X + ImGui.GetWindowWidth(), pos.Y + height), false);
+            PushRowSpanClip(pos.X, pos.Y - height, pos.Y + height);
             Draw.Icon(draw, open ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronRight,
                 new Vector2(pos.X, y), new Vector2(pos.X + Px(12f), y + lineH), Palette.Muted);
             float x = pos.X + Px(18f);
             draw.AddText(new Vector2(x, y), U32(Palette.Text), label);
             if (meta != null)
                 draw.AddText(new Vector2(x + ImGui.CalcTextSize(label).X + Space.Sm, y), U32(Palette.Muted), meta);
-            draw.PopClipRect();
+            ImGui.PopClipRect();
             _next = 1;
             return open;
         }
@@ -311,7 +311,7 @@ public static partial class Hub
             ImGui.TableSetColumnIndex(0);
             ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, U32(Palette.Sunken));
             var pos = ImGui.GetCursorScreenPos();
-            ImGui.PushClipRect(pos - new Vector2(0f, Space.Xs), new Vector2(pos.X + ImGui.GetWindowWidth(), pos.Y + 10000f), false);
+            PushRowSpanClip(pos.X, pos.Y - Space.Xs, float.MaxValue);
             ImGui.Indent(Space.Xl);
             ImGui.Dummy(new Vector2(0f, Space.Xs));
             draw();
@@ -319,6 +319,26 @@ public static partial class Hub
             ImGui.Unindent(Space.Xl);
             ImGui.PopClipRect();
             _next = _columns.Count;
+        }
+
+        /// <summary>
+        /// Widens the first cell's clip across the row, for content that spans every column (ImGui tables
+        /// have no column span). The new rect is cut to the cell clip's top and bottom, which are the
+        /// table body's visible rows (below a frozen header, inside a scrolling table), and to the
+        /// window's sides. A wider rect pushed without that cut draws rows scrolled out of the table
+        /// over the window and the game. Call right after <c>TableSetColumnIndex(0)</c>; pop with
+        /// <c>ImGui.PopClipRect</c>.
+        /// </summary>
+        private static void PushRowSpanClip(float left, float top, float bottom)
+        {
+            var draw = ImGui.GetWindowDrawList();
+            var cellMin = draw.GetClipRectMin();
+            var cellMax = draw.GetClipRectMax();
+            var windowMin = ImGui.GetWindowPos();
+            var windowMax = windowMin + ImGui.GetWindowSize();
+            var min = new Vector2(MathF.Max(left, windowMin.X), MathF.Max(top, cellMin.Y));
+            var max = new Vector2(windowMax.X, MathF.Max(min.Y, MathF.Min(bottom, cellMax.Y)));
+            ImGui.PushClipRect(min, max, false); // ui-lint: allow
         }
 
         /// <summary>Whether a declared column is shown at the table's current width.</summary>
