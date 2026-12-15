@@ -44,6 +44,8 @@ public sealed unsafe class DiscardQueue(Func<DiscardTarget, string?> refuse, Fun
     private const int DialogTimeoutMs = 5000;
     private const int MinVerifyDelayMs = 400;
     private const int MaxConfirmRetries = 3;
+    // The slot can empty a little after the dialog closes; how long after Yes it may take.
+    private const int EmptyTimeoutMs = 2500;
 
     private enum Step
     {
@@ -229,6 +231,10 @@ public sealed unsafe class DiscardQueue(Func<DiscardTarget, string?> refuse, Fun
         {
             Done++;
             DoneUnits += Current.Quantity;
+        }
+        else if (Environment.TickCount64 - stepStartedMs < EmptyTimeoutMs)
+        {
+            return true;
         }
         else
         {
