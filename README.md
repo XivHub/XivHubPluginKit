@@ -313,6 +313,21 @@ the plugin's `BoardSearch`, its own-retainer ids, whether another automation run
 `LineClosed`, which drops a line the plugin no longer wants mid-run. `PendingAsk` and
 `Answer(bool)` carry an ask; `Result`, `Skipped`, `BoughtUnits` and `Spent` the outcome.
 
+`Board/Buying/WorldBuyRun` drives that buyer over every world with something left: the current
+world first, then its data center, then the others, each reached with Lifestream's
+`"<World> mb"` alias, then home. Its `Guard` checks Lifestream, the gil above the reserve for
+every stop and the bag slots the buys take. Each ask is also said in chat, since the plugin's
+window may be closed while it travels; any failure ends the run where it stands. The host
+(`IWorldBuyRunHost`) gives the live stops, rebuilt before each world with the visited worlds
+left out, plus its names for log, chat and the devlog record.
+
+```csharp
+// after the BoardBuyer it drives; dispose it before that buyer
+WorldRun = new WorldBuyRun(Log, ChatGui, BoardBuyer, new MyWorldRunHost());
+var plan = WorldRun.Plan();
+if (WorldRun.Guard(plan) is null) WorldRun.Start();
+```
+
 | File | Holds | Needs |
 | --- | --- | --- |
 | `MarketItem.cs`, `BoardQuote.cs` | `Listing`, `MarketItem`, and `BoardQuoter`: the cheapest whole-listing cover of n units with the game's fee | nothing (BCL only) |
@@ -320,6 +335,7 @@ the plugin's `BoardSearch`, its own-retainer ids, whether another automation run
 | `BuyModels.cs`, `BuyGuard.cs` | `BuyLine`, `BuyStop`, `PlanPrice`, `AskPolicy`; the buy, ask or skip verdict, the stop budget and the reserve check | `BoardModels` |
 | `ListingSlot.cs`, `PurchaseText.cs` | which slot Yes buys; the purchase prompt and log line parsers | `BoardModels` |
 | `BoardBuyer.cs` | the run, `IBoardBuyHost`, `BuyAsk` | ECommons, `KitServices`, `DevTelemetry`, `BoardReader`, `BoardSearch`, `Inventory/MainBags`, `Inventory/ItemSheet`, `Shop/Humanizer`, and every file above |
+| `WorldBuyRun.cs` | the every-world run, `IWorldBuyRunHost` | `BoardBuyer` and what it needs, `Game/LifestreamBridge` |
 
 The live-price lookup reads the board from the packets the game receives rather than from its
 windows:
