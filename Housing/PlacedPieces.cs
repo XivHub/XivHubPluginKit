@@ -15,9 +15,15 @@ public static unsafe class PlacedPieces
     // A housing object's layout instance pointer: ReMakePlace 7.5.1 Objects/Structs.cs
     // HousingGameObject.Item at +0x108, the struct whose +0x50 HousingNative writes positions to.
     private const int InstanceOffset = 0x108;
+    // The piece's dye (Stain sheet row, 0 undyed): ReMakePlace 7.5.1 Objects/Structs.cs
+    // HousingGameObject.color at +0x1B0, recorded into its layout files' "color".
+    private const int StainOffset = 0x1B0;
 
-    /// <summary>One placed piece and the handles to move it.</summary>
-    public sealed record Piece(PlacedSpot Spot, nint Instance, nint Object);
+    /// <summary>
+    /// One placed piece: where it stands, its rotation about the vertical axis in radians
+    /// (<c>GameObject.Rotation</c>), its dye, and the handles to move it.
+    /// </summary>
+    public sealed record Piece(PlacedSpot Spot, float Rotation, byte Stain, nint Instance, nint Object);
 
     /// <summary>The placed pieces now; empty outside a house or plot.</summary>
     public static List<Piece> Read()
@@ -51,7 +57,9 @@ public static unsafe class PlacedPieces
             // so +0x108 is inside it; the pointer is checked non-zero before use.
             var instance = *(nint*)((byte*)obj + InstanceOffset);
             if (instance == 0) continue;
-            found.Add(new Piece(new PlacedSpot(i, itemId, (Vector3)obj->Position), instance, (nint)obj));
+            // SAFETY: as above, +0x1B0 is inside the 0x1D0-byte housing GameObject.
+            var stain = *((byte*)obj + StainOffset);
+            found.Add(new Piece(new PlacedSpot(i, itemId, (Vector3)obj->Position), obj->Rotation, stain, instance, (nint)obj));
         }
         return found;
     }
