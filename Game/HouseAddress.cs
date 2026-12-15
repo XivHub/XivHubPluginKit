@@ -30,10 +30,7 @@ public static unsafe class HouseAddresses
         {
             // All bits set when no indoor territory is loaded.
             var id = manager->GetCurrentIndoorHouseId();
-            if (id.Id == ulong.MaxValue) return null;
-            // 0x3FF is the company workshop, which nobody is sent to by number.
-            int room = id.IsWorkshop ? 0 : id.RoomNumber;
-            return Build(data, id.WorldId, id.TerritoryTypeId, id.WardIndex + 1, id.IsApartment ? 0 : id.PlotIndex + 1, room, id.IsApartment);
+            return id.Id == ulong.MaxValue ? null : Of(data, id);
         }
         if (!manager->IsOutside()) return null;
         // Both are negative when unknown; the plot is also negative on the streets and at an apartment building.
@@ -41,6 +38,18 @@ public static unsafe class HouseAddresses
         if (ward < 0) return null;
         int plot = manager->GetCurrentPlot();
         return Build(data, currentWorld, territory, ward + 1, plot < 0 ? 0 : plot + 1, 0, false);
+    }
+
+    /// <summary>
+    /// The address a house id names: an indoor house id, or the one a placard's signboard message carries
+    /// (<c>HousingSignboardPacket.HouseId</c>). Its territory is the ward's, so the district reads the same
+    /// from inside and from the placard.
+    /// </summary>
+    public static HouseAddress? Of(IDataManager data, HouseId id)
+    {
+        // 0x3FF is the company workshop, which nobody is sent to by number.
+        int room = id.IsWorkshop ? 0 : id.RoomNumber;
+        return Build(data, id.WorldId, id.TerritoryTypeId, id.WardIndex + 1, id.IsApartment ? 0 : id.PlotIndex + 1, room, id.IsApartment);
     }
 
     private static HouseAddress? Build(IDataManager data, uint world, uint territory, int ward, int plot, int room, bool apartment)
