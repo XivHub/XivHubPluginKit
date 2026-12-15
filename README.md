@@ -42,6 +42,7 @@ from inside a `catch` block.
 | Plugin presence | "is plugin X loaded", cheap enough to ask every frame | `PluginPresence.cs` | ECommons |
 | Dev log | streaming logs, state snapshots, JSON records and file dumps to a LAN server during development | `DevTelemetry.cs`, `devlog_server.py` | nothing |
 | Game | mount, dismount, sprint, jump, flight unlock, line of sight, a stuck screenshot flag, Lifestream travel (world change, custom aliases, character change) | `Game/*.cs` | ECommons for `LineOfSight`, `MountHelper`, `SprintHelper`; `KitServices` for `FlightHelper`, `ScreenshotLatch`; `KitServices` and `PluginPresence` for `LifestreamBridge` |
+| Housing | furnishing mode: open the furnishing list from the Housing menu, read and switch its tabs, find a row; place, select and move pieces by the layout tool's own calls with ReMakePlace's place-anywhere patch; read placed pieces and find what sits on one | `Housing/*.cs`, `Game/ContextMenuPick.cs` | ECommons, `KitServices`; `HousingNative` and `PlaceAnywherePatch` take `ISigScanner` and `IPluginLog`, `GoodsList` takes `IAddonLifecycle` and `IFramework` |
 | Inventory | item sheet lookups, container scans, main-bag counts, NPC price floors, frame-spaced item moves | `Inventory/*.cs` | `KitServices`, except `SlotView` and `MoveOp` |
 | Crafting | creating and importing Artisan crafting lists over IPC | `Crafting/ArtisanBridge.cs` | ECommons, `KitServices`, `PluginPresence` |
 | Shop | buying from the NPC gil shop the player stands next to, then leaving the conversation | `Shop/*.cs` | ECommons, `KitServices`, `Inventory/` bag files |
@@ -166,6 +167,21 @@ The server has no authentication and speaks plain HTTP. Run it on a local networ
 
 The mount and sprint helpers check `GetActionStatus` before pressing, so a press that the game
 would refuse is skipped rather than counted.
+
+## Housing
+
+Furnishing-mode automation, engine only: the plugin decides what to move. Facts behind every call
+are in `~/dev/ffxiv-knowledge/housing.md`.
+
+| Call | Does |
+| --- | --- |
+| `HousingMenuOpen.RequestMenu`, `PickEntry(IndoorLabel)`, `Close()` | opens the Housing menu by its main command (looked up by name), picks Indoor or Outdoor Furnishings, and leaves furnishing mode; the game reopens the Housing menu when the list closes, so `MenuOpen()` is checked first |
+| `GoodsList` | the furnishing list's tab (`Tab`), its rows from StringArrayData 65 (`ReadSnapshot`), `SwitchTo(tab)`, and a `Read` event per setup and refresh; a list still filling reads short, so check it with `StoreroomListCheck.Evaluate` against the tab's live containers |
+| `FirstPageGoodsRowLookup.Find(name, occurrence)` | the row-select argument for an item, first page only |
+| `ContextMenuPick.Pick(label, first, second, ref error)` | picks an entry only when the menu's first two entries say it is the expected menu |
+| `HousingNative.SelectPlaced`, `WriteActiveItemPosition`, `PlaceMoved` | moves a placed piece in Rotate mode; wait about 500 ms between placements or the game drops the next one |
+| `PlaceAnywherePatch.Apply()`, `Restore()` | ReMakePlace's three-byte patch; refuses while ReMakePlace applies a layout, restores only its own bytes |
+| `PlacedPieces.Read()`, `Blockers.Find`, `Blockers.SetDownAt` | every placed piece with its position and layout instance; which pieces rest on a given one; a floor spot clear of it |
 
 ## Inventory
 

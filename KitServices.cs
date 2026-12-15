@@ -1,3 +1,4 @@
+using System;
 using Dalamud.Plugin.Services;
 
 namespace XivHubPluginKit;
@@ -21,6 +22,12 @@ public static class KitServices
 
     /// <summary>The consuming plugin's injected <see cref="IChatGui"/>.</summary>
     public static IChatGui Chat = null!;
+
+    /// <summary>
+    /// Dev-log line sink for kit engines (housing, context menus); the plugin points it at its
+    /// <c>DevTelemetry.Log</c>. Null drops the lines.
+    /// </summary>
+    public static Action<string>? Trace;
 
     /// <summary>Prefix prepended to kit-originated chat/log messages (e.g. <c>"[InventoryCleaner]"</c>).</summary>
     public static string LogPrefix = string.Empty;
