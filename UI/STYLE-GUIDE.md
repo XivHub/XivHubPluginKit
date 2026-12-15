@@ -115,8 +115,10 @@ Every window must work from its minimum size up, and nothing should jump as it i
   minimum widths added up.
 - `Hub.Tabs` wraps onto a second row of tabs; `Hub.Grid` drops columns; `Hub.Table` drops the
   columns marked `HideBelow`; `Hub.Shell` eases down to an icon rail under 560 px.
-- Never size anything from a literal window width. Read `ImGui.GetContentRegionAvail()`, or pass
+- Never size anything from a literal window width. Read `ImGui.GetContentRegionAvail().X`, or pass
   sizes through `Hub.Px` and the tokens.
+- A table that fills the rest of the window takes `height: Hub.FillHeight()`, inside its card or
+  not; `below:` keeps room for a footer after it.
 - Give a window a `SizeConstraints` minimum and check it there in game.
 
 ## Tokens
@@ -380,6 +382,11 @@ against all of them.
   by `Group` and `Detail`), which widens the cell's clip to the row but keeps the table body's top
   and bottom. Every other clip intersects (`true`); `ui-lint.sh` flags a `false` anywhere, the
   library included.
+- **Inside a card, the available height is last frame's.** A card is a child window opened at the
+  height it measured last frame, so `ImGui.GetContentRegionAvail().Y` inside it is that old height:
+  a table sized from it keeps its first height however tall the window gets. `Hub.FillHeight()`
+  measures from what the outermost card sits in; `ui-lint.sh` flags `GetContentRegionAvail().Y` in
+  plugins.
 - **`ui-lint.sh` sees calls, not layout.** It cannot tell a clipped header, a wobbling row or a
   stacked settings card from a good one. Turn on the theme editor's **Layout check** and those
   three are outlined in red in game, with the reason on hover. A new check for a new trap goes in

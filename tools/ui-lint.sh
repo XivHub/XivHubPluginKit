@@ -28,6 +28,7 @@ ImGui\.TextDisabled\(	use Hub.Text(text, Hub.Tone.Muted)
 ImGui\.SetTooltip\(|ImGui\.BeginTooltip\(|ImRaii\.Tooltip\(	use Hub.Tip or t.Tip: they wait Hub.TipDelay and build an interpolated text only when it shows
 ImGui\.PushStyleColor\(|ImRaii\.PushColor\(	colour comes from Hub.Palette through a component, not a push
 new Vector4\(\s*[0-9.]+f?\s*,	a colour literal; name it in Hub.Palette
+GetContentRegionAvail\(\)\.Y	size a fill with Hub.FillHeight: inside a Hub.Card the available height is the card's height from last frame, so the block never grows
 EOF
 )
 

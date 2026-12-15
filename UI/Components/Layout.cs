@@ -65,6 +65,29 @@ public static partial class Hub
 
     private static readonly Dictionary<uint, float> _cardHeights = new();
 
+    // Per open card, innermost last: the screen Y its content may reach so the card still ends at the
+    // bottom of what it sits in. Read by FillHeight; inside a card ImGui's available height is only
+    // the card's own height from last frame.
+    private static readonly Stack<float> _cardContentBottoms = new();
+
+    /// <summary>
+    /// The height a table (or any block) at the cursor can take so the page ends at the bottom of its
+    /// window, less <paramref name="below"/> for what follows it there: <c>Hub.Table(id, columns,
+    /// height: Hub.FillHeight())</c>. Inside cards it measures from the space the outermost card sits
+    /// in, less each card's padding, so the table grows and shrinks with the window. Never size a fill
+    /// from <c>ImGui.GetContentRegionAvail().Y</c> inside a card: that is the card's height from last
+    /// frame, which the table then keeps forever (<c>ui-lint.sh</c> flags it in plugins).
+    /// </summary>
+    /// <param name="min">The least height, unscaled; the page scrolls when the window is shorter.</param>
+    /// <param name="below">Room to leave under the block, already scaled (e.g. <c>Hub.Px(90f)</c>).</param>
+    public static float FillHeight(float min = 240f, float below = 0f)
+    {
+        float bottom = _cardContentBottoms.Count > 0
+            ? _cardContentBottoms.Peek()
+            : ImGui.GetCursorScreenPos().Y + ImGui.GetContentRegionAvail().Y;
+        return MathF.Max(Px(min), bottom - ImGui.GetCursorScreenPos().Y - below);
+    }
+
     /// <summary>
     /// A rounded card that sizes itself to its content: <c>using (Hub.Card("rules")) { … }</c>.
     /// </summary>
@@ -103,6 +126,10 @@ public static partial class Hub
                 _height = Px(96f);
             _min = ImGui.GetCursorScreenPos();
             _width = ImGui.GetContentRegionAvail().X;
+            float outerBottom = _cardContentBottoms.Count > 0
+                ? _cardContentBottoms.Peek()
+                : _min.Y + ImGui.GetContentRegionAvail().Y;
+            _cardContentBottoms.Push(outerBottom - pad);
 
             ImGui.PushStyleColor(ImGuiCol.ChildBg, Vector4.Zero);
             ImGui.PushStyleVar(ImGuiStyleVar.ChildBorderSize, 0f);
@@ -122,6 +149,7 @@ public static partial class Hub
             ImGui.EndChild();
             ImGui.PopStyleVar(2);
             ImGui.PopStyleColor();
+            _cardContentBottoms.Pop();
 
             var max = _min + new Vector2(_width, height);
             float r = Radius.Lg;
