@@ -181,7 +181,9 @@ are in `~/dev/ffxiv-knowledge/housing.md`.
 | `ContextMenuPick.Pick(label, first, second, ref error)` | picks an entry only when the menu's first two entries say it is the expected menu |
 | `HousingNative.SelectPlaced`, `WriteActiveItemPosition`, `PlaceMoved` | moves a placed piece in Rotate mode; wait about 500 ms between placements or the game drops the next one |
 | `PlaceAnywherePatch.Apply()`, `Restore()` | ReMakePlace's three-byte patch; refuses while ReMakePlace applies a layout, restores only its own bytes |
-| `PlacedPieces.Read()`, `Blockers.Find`, `Blockers.SetDownAt` | every placed piece with its position and layout instance; which pieces rest on a given one; a floor spot clear of it |
+| `PlacedPieces.Read()`, `Blockers.Find`, `Blockers.SetDownAt` | every placed piece with its position, rotation, dye, what a frame shows, and layout instance; which pieces rest on a given one; a floor spot clear of it |
+| `HouseFixtures.Interior()`, `LightLevel()` | each floor's walls, windows, door, flooring and light as fixture keys (an item's `AdditionalData`), and the light level |
+| `YardPieces.Read(plot)`, `Exterior(plot)`, `PlotSize(plot)` | a plot's yard pieces through the game's `GetYardIndex`, readable by visitors; the house's roof, walls, windows, door, decor, placard and fence |
 
 ## Inventory
 

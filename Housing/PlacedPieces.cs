@@ -18,12 +18,18 @@ public static unsafe class PlacedPieces
     // The piece's dye (Stain sheet row, 0 undyed): ReMakePlace 7.5.1 Objects/Structs.cs
     // HousingGameObject.color at +0x1B0, recorded into its layout files' "color".
     private const int StainOffset = 0x1B0;
+    // What a picture frame, wall canvas or angler canvas shows: ReMakePlace 7.5.1 Objects/Structs.cs
+    // HousingItemStruct.MaterialManager at +0xF8 of the layout instance, its MaterialSlot1 at +0xCC.
+    // A VaseFlower sheet key; 0 for pieces without one.
+    private const int MaterialManagerOffset = 0xF8;
+    private const int MaterialSlotOffset = 0xCC;
 
     /// <summary>
     /// One placed piece: where it stands, its rotation about the vertical axis in radians
-    /// (<c>GameObject.Rotation</c>), its dye, and the handles to move it.
+    /// (<c>GameObject.Rotation</c>), its dye, what it shows (<see cref="Material"/>, a VaseFlower key,
+    /// 0 for none), and the handles to move it.
     /// </summary>
-    public sealed record Piece(PlacedSpot Spot, float Rotation, byte Stain, nint Instance, nint Object);
+    public sealed record Piece(PlacedSpot Spot, float Rotation, byte Stain, nint Instance, nint Object, ushort Material = 0);
 
     /// <summary>The placed pieces now; empty outside a house or plot.</summary>
     public static List<Piece> Read()
@@ -59,7 +65,11 @@ public static unsafe class PlacedPieces
             if (instance == 0) continue;
             // SAFETY: as above, +0x1B0 is inside the 0x1D0-byte housing GameObject.
             var stain = *((byte*)obj + StainOffset);
-            found.Add(new Piece(new PlacedSpot(i, itemId, (Vector3)obj->Position), obj->Rotation, stain, instance, (nint)obj));
+            // SAFETY: instance is a live SharedGroupLayoutInstance (0x1A0 bytes), so +0xF8 is inside it;
+            // the material manager it points at is checked non-zero before +0xCC is read from it.
+            var materials = *(nint*)((byte*)instance + MaterialManagerOffset);
+            var material = materials != 0 ? *(ushort*)((byte*)materials + MaterialSlotOffset) : (ushort)0;
+            found.Add(new Piece(new PlacedSpot(i, itemId, (Vector3)obj->Position), obj->Rotation, stain, instance, (nint)obj, material));
         }
         return found;
     }
