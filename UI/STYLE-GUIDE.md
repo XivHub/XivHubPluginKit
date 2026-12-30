@@ -148,7 +148,7 @@ Interactive components show a blue ring when they have keyboard or gamepad focus
 | `Hub.Secondary(label)` | every other action |
 | `Hub.Quiet(label)` | low-stakes actions beside others: cancel, clear filters |
 | `Hub.Danger(label)` | deleting or overwriting something the user made |
-| `Hub.Confirm(label, question)` | an action that cannot be undone: the first click asks again in place, only "Yes" returns true; disarms after 5 s |
+| `Hub.Confirm(label, question)` | an action that cannot be undone: the first click asks again in place, only "Yes" returns true; disarms after 5 s; `yes` and `keep` rename the two buttons for a plugin in another language |
 | `Hub.SmallButton(label, kind)` | a 22 px button in a table row or toolbar |
 | `Hub.IconButton(id, icon, tooltip)` | a round icon button; the tooltip is required |
 | `Hub.Menu(id, icon, tooltip, items)` | the extra actions of a row or card; returns the index picked or -1 |

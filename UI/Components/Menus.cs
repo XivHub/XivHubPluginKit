@@ -82,7 +82,10 @@ public static partial class Hub
     /// "<paramref name="question"/> Yes / Keep", and only Yes returns true. It disarms by itself after
     /// <see cref="ConfirmTimeout"/> seconds. No modal window, so the player keeps their place.
     /// </summary>
-    public static bool Confirm(string label, string question, ButtonKind kind = ButtonKind.Danger)
+    /// <param name="yes">The confirming button's label, for a plugin in another language.</param>
+    /// <param name="keep">The other button's label.</param>
+    public static bool Confirm(string label, string question, ButtonKind kind = ButtonKind.Danger,
+                               string yes = "Yes", string keep = "Keep")
     {
         uint key = ImGui.GetID("##confirm" + label);
         double now = ImGui.GetTime();
@@ -102,10 +105,10 @@ public static partial class Hub
         ImGui.AlignTextToFramePadding();
         Inline(question, kind == ButtonKind.Danger ? Tone.Bad : Tone.Default);
         Next();
-        bool yes = Button("Yes##confirmyes", kind);
+        bool confirmed = Button($"{yes}##confirmyes", kind);
         Next(Space.Xs);
-        if (Quiet("Keep##confirmkeep") || yes)
+        if (Quiet($"{keep}##confirmkeep") || confirmed)
             _armed.Remove(key);
-        return yes;
+        return confirmed;
     }
 }
